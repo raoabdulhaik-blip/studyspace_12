@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Portal — BlueBoard</title>
+  <style>
+    :root{
+      --blue:#1e6fff;
+      --dark:#0b1220;
+      --muted:#f3f6fb;
+      --accent:#0f2b66;
+      --white:#ffffff;
+      --black:#000000;
+      --glass: rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; margin:0; background:linear-gradient(180deg,var(--muted),#e8f0ff); color:var(--dark);}
+    header{background:var(--blue); color:white; padding:16px 24px; display:flex; align-items:center; justify-content:space-between}
+    header h1{margin:0;font-size:18px}
+    .wrap{display:flex; height:calc(100vh - 64px)}
+    .sidebar{width:260px; background:linear-gradient(180deg,var(--white),#f7fbff); border-right:1px solid rgba(0,0,0,0.06); padding:18px; overflow:auto}
+    .main{flex:1; padding:20px; overflow:auto}
+    .card{background:white; border-radius:12px; padding:16px; box-shadow:0 6px 18px rgba(12,34,80,0.06); margin-bottom:16px}
+    .muted{color:#6b7280; font-size:13px}
+    .btn{background:var(--blue); color:white; border:none; padding:10px 12px; border-radius:8px; cursor:pointer}
+    .btn-ghost{background:transparent; border:1px solid rgba(0,0,0,0.06); padding:8px 10px; border-radius:8px}
+    input,select,textarea{width:100%; padding:10px; border-radius:8px; border:1px solid #e6eefc; margin-top:8px}
+    label{font-weight:600; font-size:13px}
+    .small{font-size:13px}
+    .sidebar .section{margin-bottom:20px}
+    .subject-list{list-style:none; padding:0; margin:0}
+    .subject-list li{padding:8px 8px; border-radius:8px; cursor:pointer; margin-bottom:6px}
+    .subject-list li:hover{background:var(--glass)}
+    .topbar-controls{display:flex; gap:8px; align-items:center}
+
+    /* grid for dashboard elements */
+    .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px}
+
+    /* file list */
+    .file-item{display:flex; justify-content:space-between; gap:10px; padding:8px; border-radius:8px; border:1px solid #eef6ff; align-items:center}
+
+    /* responsive */
+    @media (max-width:800px){.sidebar{display:none}.wrap{flex-direction:column} header{flex-direction:column; gap:8px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BlueBoard • Student Portal</h1>
+    <div class="topbar-controls">
+      <button class="btn-ghost" id="open-login">Login / Signup</button>
+      <button class="btn" id="btn-new-note">+ New Note</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="sidebar">
+      <div class="section card" id="profile-card">
+        <div id="profile-area">
+          <strong>Not signed in</strong>
+          <p class="small muted">Sign in to access documents, notes, CGPA and more.</p>
+        </div>
+      </div>
+
+      <div class="section card">
+        <label>Subjects</label>
+        <ul class="subject-list" id="subject-list">
+          <!-- populated -->
+        </ul>
+        <input id="new-subject" placeholder="Add subject (e.g. Math)" />
+        <button class="btn" id="add-subject">Add Subject</button>
+      </div>
+
+      <div class="section card">
+        <label>Search</label>
+        <input id="search-input" placeholder="Search notes, assignments, quizzes..." />
+        <div class="muted small" style="margin-top:8px">Tip: search by subject or keyword</div>
+      </div>
+
+      <div class="section card" id="notifications-card">
+        <label>Notifications</label>
+        <div id="notif-list" class="small muted" style="margin-top:8px">No reminders yet.</div>
+        <div style="margin-top:10px"><label><input type="checkbox" id="notif-toggle" checked/> Enable in-app reminders</label></div>
+      </div>
+
+    </aside>
+
+    <main class="main">
+      <div class="card" id="dashboard">
+        <h2>Dashboard</h2>
+        <p class="muted">Quick access to your materials and tools.</p>
+        <div class="grid" style="margin-top:12px">
+          <div class="card small" id="docs-card">
+            <h3 style="margin-top:0">Documents</h3>
+            <input type="file" id="doc-upload" />
+            <div id="docs-list" style="margin-top:10px"></div>
+          </div>
+
+          <div class="card small" id="cgpa-card">
+            <h3 style="margin-top:0">CGPA Calculator</h3>
+            <div id="cgpa-form">
+              <label>Semester Grades (comma separated, e.g. 3.5,3.7,3.2)</label>
+              <input id="sem-grades" placeholder="Enter semester SGPA values" />
+              <button class="btn" id="calc-cgpa">Calculate & Save</button>
+              <div id="cgpa-result" class="muted small" style="margin-top:8px"></div>
+            </div>
+            <div style="margin-top:12px"><label>Saved Records</label><div id="cgpa-records"></div></div>
+          </div>
+
+          <div class="card small" id="notes-card">
+            <h3 style="margin-top:0">Notes</h3>
+            <div id="notes-controls">
+              <select id="notes-subject"></select>
+              <button class="btn-ghost" id="open-note-editor">Write Note</button>
+              <input type="file" id="note-file" style="margin-top:8px" />
+            </div>
+            <div id="notes-list" style="margin-top:10px"></div>
+          </div>
+
+          <div class="card small" id="quiz-card">
+            <h3 style="margin-top:0">Quizzes</h3>
+            <div>
+              <label>Upload Quiz (JSON)</label>
+              <input type="file" id="quiz-upload" />
+              <div style="margin-top:8px"><button class="btn" id="take-quiz">Take Practice Quiz</button></div>
+            </div>
+            <div id="quiz-list" style="margin-top:10px"></div>
+          </div>
+
+          <div class="card small" id="assign-card">
+            <h3 style="margin-top:0">Assignments</h3>
+            <div>
+              <select id="assign-subject"></select>
+              <input type="file" id="assign-upload" />
+              <label>Due date</label>
+              <input type="date" id="assign-due" />
+              <button class="btn" id="add-assignment">Add Assignment</button>
+            </div>
+            <div id="assign-list" style="margin-top:10px"></div>
+          </div>
+
+          <div class="card small" id="exam-card">
+            <h3 style="margin-top:0">Exam Prep</h3>
+            <textarea id="exam-notes" placeholder="Add revision tips or key points"></textarea>
+            <button class="btn" id="save-exam-notes">Save Notes</button>
+            <div id="exam-storage" style="margin-top:10px"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="viewer" class="card" style="display:none"></div>
+
+    </main>
+  </div>
+
+  <!-- Login modal (simple) -->
+  <div id="modal" style="position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.4);">
+    <div style="width:420px; max-width:96%; background:white; border-radius:12px; padding:18px">
+      <h3 id="modal-title">Login</h3>
+      <div id="auth-forms">
+        <div id="login-form">
+          <label>Email / ID</label>
+          <input id="login-email" />
+          <label>Password</label>
+          <input id="login-pass" type="password" />
+          <div style="display:flex; gap:8px; margin-top:10px">
+            <button class="btn" id="do-login">Login</button>
+            <button class="btn-ghost" id="open-signup">Signup</button>
+          </div>
+          <div style="margin-top:10px"><a href="#" id="forgot-pass">Forgot password?</a></div>
+        </div>
+
+        <div id="signup-form" style="display:none">
+          <label>Full name</label><input id="signup-name" />
+          <label>Email / Student ID</label><input id="signup-email" />
+          <label>Password</label><input id="signup-pass" type="password" />
+          <label>Secret code (for password reset)</label><input id="signup-secret" />
+          <div style="display:flex; gap:8px; margin-top:10px">
+            <button class="btn" id="do-signup">Create account</button>
+            <button class="btn-ghost" id="open-login2">Back to Login</button>
+          </div>
+        </div>
+
+        <div id="reset-form" style="display:none">
+          <label>Email / ID</label><input id="reset-email" />
+          <label>Secret code</label><input id="reset-secret" />
+          <label>New password</label><input id="reset-pass" type="password" />
+          <div style="display:flex; gap:8px; margin-top:10px">
+            <button class="btn" id="do-reset">Reset Password</button>
+            <button class="btn-ghost" id="open-login3">Cancel</button>
+          </div>
+        </div>
+
+      </div>
+      <div style="text-align:right; margin-top:12px"><button class="btn-ghost" id="modal-close">Close</button></div>
+    </div>
+  </div>
+
+  <script>
+    /*******************************
+     * Lightweight front-end "backend"
+     * Data stored in localStorage per user
+     *******************************/
+
+    // Utilities
+    const $ = (id)=>document.getElementById(id);
+    function uid(){return 'id_'+Math.random().toString(36).slice(2,10)}
+
+    // Crypto: SHA-256 hex
+    async function hash(str){
+      const enc = new TextEncoder();
+      const buf = await crypto.subtle.digest('SHA-256', enc.encode(str));
+      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+
+    // Storage helpers
+    function saveUser(email, data){ localStorage.setItem('user:'+email, JSON.stringify(data)); }
+    function loadUser(email){ const s=localStorage.getItem('user:'+email); return s?JSON.parse(s):null }
+    function setCurrent(email){ localStorage.setItem('currentUser', email); renderProfile() }
+    function getCurrent(){ return localStorage.getItem('currentUser') }
+    function logout(){ localStorage.removeItem('currentUser'); renderProfile(); renderAll() }
+
+    // Default subjects
+    const defaultSubjects=['Math','Physics','Programming','Databases']
+
+    // Initial UI wiring
+    document.addEventListener('DOMContentLoaded', ()=>{
+      $('open-login').addEventListener('click', ()=>openModal('login'))
+      $('modal-close').addEventListener('click', ()=>closeModal())
+      $('open-signup').addEventListener('click', ()=>showSignup())
+      $('open-login2').addEventListener('click', ()=>showLogin())
+      $('open-login3').addEventListener('click', ()=>showLogin())
+      $('do-login').addEventListener('click', doLogin)
+      $('do-signup').addEventListener('click', doSignup)
+      $('forgot-pass').addEventListener('click', ()=>showReset())
+      $('do-reset').addEventListener('click', doReset)
+      $('add-subject').addEventListener('click', addSubject)
+      $('search-input').addEventListener('input', searchAll)
+      $('doc-upload').addEventListener('change', uploadDoc)
+      $('calc-cgpa').addEventListener('click', calcCGPA)
+      $('open-note-editor').addEventListener('click', ()=>openNoteEditor())
+      $('note-file').addEventListener('change', importNoteFile)
+      $('quiz-upload').addEventListener('change', uploadQuiz)
+      $('take-quiz').addEventListener('click', takeRandomQuiz)
+      $('assign-upload').addEventListener('change', ()=>{})
+      $('add-assignment').addEventListener('click', addAssignment)
+      $('save-exam-notes').addEventListener('click', saveExamNotes)
+      $('btn-new-note').addEventListener('click', ()=>openNoteEditor())
+      $('notif-toggle').addEventListener('change', ()=>renderNotifications())
+
+      // seed subjects if none
+      if(!localStorage.getItem('subjects')) localStorage.setItem('subjects', JSON.stringify(defaultSubjects))
+      renderSubjects(); renderProfile(); renderAll(); startReminderChecker();
+    })
+
+    function openModal(mode){ $('modal').style.display='flex'; if(mode==='login') showLogin() }
+    function closeModal(){ $('modal').style.display='none' }
+    function showLogin(){ $('modal-title').textContent='Login'; $('login-form').style.display='block'; $('signup-form').style.display='none'; $('reset-form').style.display='none' }
+    function showSignup(){ $('modal-title').textContent='Create account'; $('login-form').style.display='none'; $('signup-form').style.display='block'; $('reset-form').style.display='none' }
+    function showReset(){ $('modal-title').textContent='Reset password'; $('login-form').style.display='none'; $('signup-form').style.display='none'; $('reset-form').style.display='block' }
+
+    // Auth flows
+    async function doSignup(){
+      const name=$('signup-name').value.trim(), email=$('signup-email').value.trim(), pass=$('signup-pass').value, secret=$('signup-secret').value.trim();
+      if(!email||!pass||!name||!secret){alert('fill all fields');return}
+      if(loadUser(email)){alert('Account exists');return}
+      const passh = await hash(pass);
+      const user = {name, email, pass:passh, secret, subjects: JSON.parse(localStorage.getItem('subjects')||'[]'), docs:[], notes:[], quizzes:[], assignments:[], cgpa:[], examNotes:'', settings:{notifications:true}};
+      saveUser(email,user); setCurrent(email); closeModal(); renderAll();
+      alert('Account created & signed in')
+    }
+
+    async function doLogin(){
+      const email=$('login-email').value.trim(), pass=$('login-pass').value;
+      const user=loadUser(email);
+      if(!user){alert('No such account');return}
+      const passh=await hash(pass);
+      if(passh!==user.pass){alert('Wrong password');return}
+      setCurrent(email); closeModal(); renderAll();
+      alert('Signed in as '+user.name)
+    }
+
+    async function doReset(){
+      const email=$('reset-email').value.trim(), secret=$('reset-secret').value.trim(), pass=$('reset-pass').value;
+      const user=loadUser(email); if(!user){alert('No such account');return}
+      if(secret!==user.secret){alert('Secret code incorrect');return}
+      user.pass = await hash(pass); saveUser(email,user); alert('Password reset — please login'); showLogin();
+    }
+
+    function renderProfile(){
+      const cur=getCurrent(); const el=$('profile-area'); if(!cur){ el.innerHTML=<strong>Not signed in</strong><p class='small muted'>Sign in to access documents, notes, CGPA and more.</p>; return }
+      const u = loadUser(cur);
+      el.innerHTML = <strong>${u.name}</strong><div class='muted small'>${u.email}</div><div style='margin-top:8px'><button class='btn-ghost' id='btn-logout'>Logout</button> <button class='btn' id='btn-profile'>Profile</button></div>;
+      $('btn-logout').addEventListener('click', ()=>{logout(); alert('Logged out')});
+      $('btn-profile').addEventListener('click', ()=>openProfile())
+    }
+
+    function openProfile(){ const cur=getCurrent(); if(!cur){openModal('login');return} const u=loadUser(cur); alert('Profile:\nName: '+u.name+'\nEmail: '+u.email) }
+
+    // Subjects
+    function renderSubjects(){ const list = JSON.parse(localStorage.getItem('subjects')||'[]'); const ul=$('subject-list'); ul.innerHTML=''; list.forEach(s=>{const li=document.createElement('li'); li.textContent=s; li.addEventListener('click', ()=>selectSubject(s)); ul.appendChild(li)});
+      const sel1=$('notes-subject'), sel2=$('assign-subject'); [sel1,sel2].forEach(s=>{ if(!s) return; s.innerHTML=''; list.forEach(sub=>{ const o=document.createElement('option'); o.value=sub; o.textContent=sub; s.appendChild(o) }) }) }
+    function addSubject(){ const v=$('new-subject').value.trim(); if(!v) return; const arr=JSON.parse(localStorage.getItem('subjects')||'[]'); if(arr.includes(v)){alert('Already exists'); return} arr.push(v); localStorage.setItem('subjects', JSON.stringify(arr)); renderSubjects(); $('new-subject').value=''}
+    function selectSubject(name){ alert('Selected subject: '+name) }
+
+    // Documents
+    async function uploadDoc(e){ const f = e.target.files[0]; if(!f) return; const cur=getCurrent(); if(!cur){alert('Please login'); openModal(); return}
+      const reader=new FileReader(); reader.onload=()=>{
+        const data=reader.result; const user=loadUser(cur); const fileObj={id:uid(),name:f.name,size:f.size,type:f.type,blob:data,uploaded:new Date().toISOString()}; user.docs.push(fileObj); saveUser(cur,user); renderDocs(); alert('Uploaded') }
+      reader.readAsDataURL(f);
+      e.target.value=''
+    }
+    function renderDocs(){ const cur=getCurrent(); const div=$('docs-list'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to see documents</div>'; return}
+      const u=loadUser(cur); if(!u.docs.length) {div.innerHTML='<div class="muted small">No documents uploaded</div>'; return}
+      u.docs.forEach(d=>{
+        const row=document.createElement('div'); row.className='file-item'; row.innerHTML=<div style="flex:1"><strong>${d.name}</strong><div class='small muted'>${d.type} • ${new Date(d.uploaded).toLocaleString()}</div></div>;
+        const controls=document.createElement('div');
+        const btnView=document.createElement('button'); btnView.className='btn-ghost'; btnView.textContent='Preview'; btnView.addEventListener('click', ()=>previewDataURL(d.blob,d.name));
+        const btnDL=document.createElement('button'); btnDL.className='btn'; btnDL.textContent='Download'; btnDL.addEventListener('click', ()=>downloadDataURL(d.blob,d.name));
+        const btnDel=document.createElement('button'); btnDel.className='btn-ghost'; btnDel.textContent='Delete'; btnDel.addEventListener('click', ()=>{ if(confirm('Delete file?')){ deleteDoc(d.id) } });
+        controls.appendChild(btnView); controls.appendChild(btnDL); controls.appendChild(btnDel); row.appendChild(controls); div.appendChild(row);
+      }) }
+    function previewDataURL(dataUrl,name){ const viewer=$('viewer'); viewer.style.display='block'; viewer.innerHTML=<h3>${name}</h3><div style='margin-top:8px'>;
+      if(dataUrl.startsWith('data:image')) viewer.innerHTML += <img src='${dataUrl}' style='max-width:100%; border-radius:8px'/>;
+      else if(dataUrl.startsWith('data:video')) viewer.innerHTML += <video src='${dataUrl}' controls style='max-width:100%'></video>;
+      else viewer.innerHTML += <a href='${dataUrl}' target='_blank'>Open file in new tab</a>;
+      viewer.innerHTML += <div style='margin-top:12px'><button class='btn' onclick="this.closest('.card').style.display='none'">Close</button></div>; window.scrollTo(0,0)
+    }
+    function downloadDataURL(dataUrl,name){ const a=document.createElement('a'); a.href=dataUrl; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+    function deleteDoc(id){ const cur=getCurrent(); const u=loadUser(cur); u.docs = u.docs.filter(d=>d.id!==id); saveUser(cur,u); renderDocs(); }
+
+    // CGPA
+    function calcCGPA(){ const cur=getCurrent(); if(!cur){alert('Login first'); return} const str=$('sem-grades').value.trim(); if(!str){alert('Enter SGPA values');return} const arr=str.split(',').map(s=>parseFloat(s.trim())).filter(n=>!isNaN(n)); if(!arr.length){alert('Invalid values');return}
+      const cum = arr.reduce((a,b)=>a+b,0)/arr.length; const rec={id:uid(), date:new Date().toISOString(), sems:arr, cgpa:Math.round(cum*100)/100}; const u=loadUser(cur); u.cgpa.push(rec); saveUser(cur,u); renderCGPA(); $('sem-grades').value=''; alert('CGPA saved') }
+    function renderCGPA(){ const cur=getCurrent(); const div=$('cgpa-records'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to save CGPA records</div>';return}
+      const u=loadUser(cur); if(!u.cgpa.length){div.innerHTML='<div class="muted small">No CGPA records</div>';return}
+      u.cgpa.slice().reverse().forEach(r=>{ const el=document.createElement('div'); el.className='file-item'; el.innerHTML=<div><strong>CGPA: ${r.cgpa}</strong><div class='small muted'>${new Date(r.date).toLocaleString()} • ${r.sems.length} semester(s)</div></div>; const btn=document.createElement('button'); btn.textContent='Delete'; btn.className='btn-ghost'; btn.addEventListener('click', ()=>{ if(confirm('Delete record?')){ const u=loadUser(cur); u.cgpa=u.cgpa.filter(x=>x.id!==r.id); saveUser(cur,u); renderCGPA() } }); el.appendChild(btn); div.appendChild(el) }) }
+
+    // Notes
+    function openNoteEditor(subject){ const cur=getCurrent(); if(!cur){openModal('login');return} const subj = subject || $('notes-subject').value || JSON.parse(localStorage.getItem('subjects')||'[]')[0]; const title = prompt('Note title')||'Untitled'; const body = prompt('Type or paste note content (multi-line allowed)')||''; const u=loadUser(cur); u.notes.push({id:uid(), subject:subj, title, body, created:new Date().toISOString()}); saveUser(cur,u); renderNotes(); }
+    function importNoteFile(e){ const f=e.target.files[0]; if(!f) return; const cur=getCurrent(); if(!cur){alert('Login'); return}
+      const subj=$('notes-subject').value||''; const reader=new FileReader(); reader.onload=()=>{ const txt=reader.result; const u=loadUser(cur); u.notes.push({id:uid(), subject:subj, title:f.name, body:txt, created:new Date().toISOString()}); saveUser(cur,u); renderNotes(); alert('Note imported') };
+      reader.readAsText(f); e.target.value=''
+    }
+    function renderNotes(){ const cur=getCurrent(); const div=$('notes-list'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to write or upload notes</div>'; return}
+      const u=loadUser(cur); if(!u.notes.length){div.innerHTML='<div class="muted small">No notes</div>'; return}
+      u.notes.slice().reverse().forEach(n=>{
+        const row=document.createElement('div'); row.className='file-item'; row.innerHTML=<div style='flex:1'><strong>${n.title}</strong><div class='small muted'>${n.subject} • ${new Date(n.created).toLocaleString()}</div></div>;
+        const act=document.createElement('div'); const btnView=document.createElement('button'); btnView.className='btn-ghost'; btnView.textContent='View'; btnView.addEventListener('click', ()=>viewNote(n.id)); const btnEdit=document.createElement('button'); btnEdit.className='btn-ghost'; btnEdit.textContent='Edit'; btnEdit.addEventListener('click', ()=>editNote(n.id)); const btnDL=document.createElement('button'); btnDL.className='btn'; btnDL.textContent='Download'; btnDL.addEventListener('click', ()=>downloadText(n.title,n.body)); const btnDel=document.createElement('button'); btnDel.className='btn-ghost'; btnDel.textContent='Delete'; btnDel.addEventListener('click', ()=>{ if(confirm('Delete note?')){ const u=loadUser(cur); u.notes=u.notes.filter(x=>x.id!==n.id); saveUser(cur,u); renderNotes() } }); act.appendChild(btnView); act.appendChild(btnEdit); act.appendChild(btnDL); act.appendChild(btnDel); row.appendChild(act); div.appendChild(row);
+      }) }
+    function viewNote(id){ const cur=getCurrent(); const u=loadUser(cur); const n=u.notes.find(x=>x.id===id); if(!n) return; const viewer=$('viewer'); viewer.style.display='block'; viewer.innerHTML=<h3>${n.title} — <small class='muted'>${n.subject}</small></h3><pre style='white-space:pre-wrap'>${escapeHtml(n.body)}</pre><div style='margin-top:12px'><button class='btn' onclick="this.closest('.card').style.display='none'">Close</button></div> }
+    function editNote(id){ const cur=getCurrent(); const u=loadUser(cur); const n=u.notes.find(x=>x.id===id); if(!n) return; const t=prompt('Edit title', n.title)||n.title; const b=prompt('Edit body', n.body)||n.body; n.title=t; n.body=b; saveUser(cur,u); renderNotes(); }
+    function downloadText(name,txt){ const blob = new Blob([txt], {type:'text/plain'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download = name.replace(/\s+/g,'_')+'.txt'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+    // Quizzes
+    function uploadQuiz(e){ const f=e.target.files[0]; if(!f) return; const cur=getCurrent(); if(!cur){alert('Login'); return}
+      const reader=new FileReader(); reader.onload=()=>{ try{ const quiz=JSON.parse(reader.result); const u=loadUser(cur); u.quizzes.push({id:uid(), name:f.name, quiz, uploaded:new Date().toISOString()}); saveUser(cur,u); renderQuizzes(); alert('Quiz uploaded') }catch(err){alert('Invalid quiz JSON') } }
+      reader.readAsText(f); e.target.value=''
+    }
+    function renderQuizzes(){ const cur=getCurrent(); const div=$('quiz-list'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to upload quizzes</div>'; return}
+      const u=loadUser(cur); if(!u.quizzes.length){div.innerHTML='<div class="muted small">No quizzes</div>'; return}
+      u.quizzes.slice().reverse().forEach(q=>{ const el=document.createElement('div'); el.className='file-item'; el.innerHTML=<div><strong>${q.name}</strong><div class='small muted'>${new Date(q.uploaded).toLocaleString()}</div></div>; const btn=document.createElement('button'); btn.className='btn'; btn.textContent='Practice'; btn.addEventListener('click', ()=>practiceQuiz(q.id)); el.appendChild(btn); div.appendChild(el) }) }
+    function practiceQuiz(id){ const cur=getCurrent(); const u=loadUser(cur); const q=u.quizzes.find(x=>x.id===id); if(!q) return; runQuiz(q.quiz); }
+    function takeRandomQuiz(){ const cur=getCurrent(); const u=loadUser(cur); if(!cur||!u.quizzes.length){alert('No quizzes');return} const q = u.quizzes[Math.floor(Math.random()*u.quizzes.length)]; runQuiz(q.quiz); }
+    function runQuiz(quiz){ // quiz: {questions:[{q,options:[..],answer:index}], title}
+      const title = quiz.title||'Practice Quiz'; const questions = quiz.questions||[]; if(!questions.length){alert('Quiz has no questions');return}
+      let score=0; const viewer=$('viewer'); viewer.style.display='block'; viewer.innerHTML=<h3>${title}</h3><div id='quiz-area'></div><div style='margin-top:12px'><button class='btn' id='finish-quiz'>Finish</button> <button class='btn-ghost' onclick="this.closest('.card').style.display='none'">Close</button></div>;
+      const area=$('quiz-area'); questions.forEach((qq,idx)=>{
+        const div=document.createElement('div'); div.style.marginBottom='12px'; div.innerHTML=<strong>${idx+1}. ${qq.q}</strong>;
+        qq.options.forEach((opt,i)=>{ const idc = uid(); const r=document.createElement('div'); r.innerHTML = <label><input type='radio' name='q${idx}' value='${i}'/> ${opt}</label>; div.appendChild(r) }); area.appendChild(div)
+      })
+      $('finish-quiz').addEventListener('click', ()=>{ questions.forEach((qq,idx)=>{ const sel = document.querySelector(input[name='q${idx}']:checked); if(sel && parseInt(sel.value)===qq.answer) score++ }); area.innerHTML += <div style='margin-top:10px'><strong>Score: ${score} / ${questions.length}</strong></div>; })
+    }
+
+    // Assignments
+    function addAssignment(){ const cur=getCurrent(); if(!cur){alert('Login'); return} const fileInput=$('assign-upload'); const f=fileInput.files[0]; const subj=$('assign-subject').value; const due=$('assign-due').value; if(!f||!due){alert('Select file and due date'); return}
+      const reader=new FileReader(); reader.onload=()=>{ const data=reader.result; const u=loadUser(cur); u.assignments.push({id:uid(), subject:subj, name:f.name, blob:data, due, done:false, added:new Date().toISOString()}); saveUser(cur,u); renderAssignments(); alert('Assignment added'); fileInput.value=''}; reader.readAsDataURL(f)
+    }
+    function renderAssignments(){ const cur=getCurrent(); const div=$('assign-list'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to add assignments</div>'; return}
+      const u=loadUser(cur); if(!u.assignments.length){div.innerHTML='<div class="muted small">No assignments</div>'; return}
+      u.assignments.slice().reverse().forEach(a=>{ const el=document.createElement('div'); el.className='file-item'; el.innerHTML=<div><strong>${a.name}</strong><div class='small muted'>${a.subject} • Due: ${a.due} • ${a.done?'<em>Done</em>':'<em>Pending</em>'}</div></div>; const dl=document.createElement('button'); dl.className='btn'; dl.textContent='Download'; dl.addEventListener('click', ()=>downloadDataURL(a.blob,a.name)); const mark=document.createElement('button'); mark.className='btn-ghost'; mark.textContent=a.done?'Unmark':'Mark Done'; mark.addEventListener('click', ()=>{ a.done=!a.done; saveUser(cur,u); renderAssignments(); }); const del=document.createElement('button'); del.className='btn-ghost'; del.textContent='Delete'; del.addEventListener('click', ()=>{ if(confirm('Delete?')){ u.assignments=u.assignments.filter(x=>x.id!==a.id); saveUser(cur,u); renderAssignments() } }); el.appendChild(dl); el.appendChild(mark); el.appendChild(del); div.appendChild(el) }) }
+
+    // Exam prep
+    function saveExamNotes(){ const cur=getCurrent(); if(!cur){alert('Login'); return} const text=$('exam-notes').value; const u=loadUser(cur); u.examNotes=text; saveUser(cur,u); renderExamNotes(); alert('Saved') }
+    function renderExamNotes(){ const cur=getCurrent(); const div=$('exam-storage'); div.innerHTML=''; if(!cur){div.innerHTML='<div class="muted small">Login to save exam tips</div>'; return} const u=loadUser(cur); if(!u.examNotes){div.innerHTML='<div class="muted small">No exam notes</div>'; return} div.innerHTML=<pre style='white-space:pre-wrap'>${escapeHtml(u.examNotes)}</pre> }
+
+    // Notifications & reminders
+    function startReminderChecker(){ setInterval(checkReminders, 30000) } // every 30s
+    function checkReminders(){ const cur=getCurrent(); if(!cur) return; const u=loadUser(cur); if(!u.settings?.notifications) return; const now=new Date(); const dueSoon=u.assignments.filter(a=>!a.done).filter(a=>{ const d=new Date(a.due+'T23:59:00'); const diff=(d-now)/(1000*60*60*24); return diff>=0 && diff<=2 }); if(dueSoon.length){ const list = dueSoon.map(a=>${a.name} (${a.subject}) due ${a.due}).join('\n'); showInAppNotification('Assignments due soon', list) } }
+    function showInAppNotification(title, text){ const card=document.createElement('div'); card.className='card'; card.style.position='fixed'; card.style.right='16px'; card.style.bottom='16px'; card.style.width='260px'; card.innerHTML=<strong>${title}</strong><div class='small muted'>${text}</div><div style='text-align:right;margin-top:8px'><button class='btn-ghost'>Close</button></div>; document.body.appendChild(card); card.querySelector('button').addEventListener('click', ()=>card.remove()); setTimeout(()=>card.remove(),12000) }
+    function renderNotifications(){ const cur=getCurrent(); const el=$('notif-list'); if(!cur){el.textContent='Login to enable notifications'; return} const u=loadUser(cur); el.textContent = u.assignments.filter(a=>!a.done).length? u.assignments.filter(a=>!a.done).map(a=>${a.name} — due ${a.due}).join('\n'):'No reminders yet.' }
+
+    // Search
+    function searchAll(e){ const q = e.target.value.trim().toLowerCase(); const cur=getCurrent(); if(!cur) return; const u=loadUser(cur); const results=[];
+      u.notes.forEach(n=>{ if(n.title.toLowerCase().includes(q)||n.body.toLowerCase().includes(q)||n.subject.toLowerCase().includes(q)) results.push({type:'Note', title:n.title, info:n.subject}) });
+      u.assignments.forEach(a=>{ if(a.name.toLowerCase().includes(q)||a.subject.toLowerCase().includes(q)) results.push({type:'Assignment', title:a.name, info:a.subject}) });
+      u.docs.forEach(d=>{ if(d.name.toLowerCase().includes(q)) results.push({type:'Document', title:d.name, info:''}) });
+      u.quizzes.forEach(qz=>{ if(qz.name.toLowerCase().includes(q)) results.push({type:'Quiz', title:qz.name, info:''}) });
+      const viewer=$('viewer'); viewer.style.display='block'; viewer.innerHTML=<h3>Search results for "${escapeHtml(q)}"</h3>;
+      if(!results.length) viewer.innerHTML += '<div class="muted small">No results</div>';
+      results.forEach(r=>{ const el=document.createElement('div'); el.className='file-item'; el.innerHTML=<div><strong>${r.type}</strong><div class='small muted'>${r.title} ${r.info? ' • '+r.info : ''}</div></div>; viewer.appendChild(el) }) }
+
+    // Helpers
+    function renderAll(){ renderSubjects(); renderDocs(); renderNotes(); renderQuizzes(); renderAssignments(); renderCGPA(); renderExamNotes(); renderNotifications() }
+    function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+  </script>
+</body>
+</html>
